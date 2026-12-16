@@ -1,0 +1,337 @@
+{%- assign current_variant = product.selected_or_first_available_variant -%}
+
+{%- style -%}
+  .main-product-{{ section.id }} {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 40px 20px;
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 40px;
+  }
+
+  @media screen and (min-width: 768px) {
+    .main-product-{{ section.id }} {
+      grid-template-columns: 1fr 1fr;
+      align-items: start;
+    }
+  }
+
+  .product-gallery__main {
+    width: 100%;
+    border-radius: 8px;
+    overflow: hidden;
+    border: 1px solid #e5e5e5;
+    margin-bottom: 12px;
+  }
+
+  .product-gallery__main img {
+    width: 100%;
+    height: auto;
+    display: block;
+  }
+
+  .product-gallery__thumbs {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+
+  .product-gallery__thumb {
+    width: 72px;
+    height: 72px;
+    padding: 0;
+    border: 2px solid transparent;
+    border-radius: 6px;
+    overflow: hidden;
+    cursor: pointer;
+    background: none;
+  }
+
+  .product-gallery__thumb.is-active {
+    border-color: #121212;
+  }
+
+  .product-gallery__thumb img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  .product-info__vendor {
+    font-size: 0.85rem;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    opacity: 0.7;
+    margin-bottom: 8px;
+  }
+
+  .product-info__title {
+    font-size: 2rem;
+    margin: 0 0 12px;
+    line-height: 1.2;
+  }
+
+  .product-info__price {
+    font-size: 1.35rem;
+    font-weight: 600;
+    margin-bottom: 24px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .product-info__compare-price {
+    text-decoration: line-through;
+    opacity: 0.6;
+    font-size: 1.1rem;
+    font-weight: 400;
+  }
+
+  .product-option {
+    margin-bottom: 20px;
+  }
+
+  .product-option__label {
+    display: block;
+    font-weight: 600;
+    margin-bottom: 8px;
+    font-size: 0.95rem;
+  }
+
+  .product-option__values {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .product-option__radio {
+    position: absolute;
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  .product-option__pill {
+    padding: 8px 16px;
+    border: 1px solid #ccc;
+    border-radius: 6px;
+    cursor: pointer;
+    font-size: 0.9rem;
+    transition: all 0.15s ease;
+  }
+
+  .product-option__radio:checked + .product-option__pill {
+    background-color: #121212;
+    color: #ffffff;
+    border-color: #121212;
+  }
+
+  .product-quantity {
+    margin-bottom: 24px;
+  }
+
+  .product-quantity input {
+    width: 80px;
+    padding: 10px;
+    border: 1px solid #ccc;
+    border-radius: 6px;
+    font-size: 1rem;
+  }
+
+  .product-submit-btn {
+    width: 100%;
+    padding: 16px 24px;
+    background-color: #121212;
+    color: #ffffff;
+    border: none;
+    border-radius: 6px;
+    font-size: 1rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: opacity 0.2s ease;
+  }
+
+  .product-submit-btn:disabled {
+    background-color: #999;
+    cursor: not-allowed;
+  }
+
+  .product-description {
+    margin-top: 28px;
+    line-height: 1.6;
+    border-top: 1px solid #e5e5e5;
+    padding-top: 20px;
+  }
+{%- endstyle -%}
+
+<section class="main-product-{{ section.id }}" data-section-id="{{ section.id }}">
+  <!-- Product Media Gallery -->
+  <div class="product-gallery">
+    <div class="product-gallery__main">
+      {%- assign featured_media = current_variant.featured_media | default: product.featured_media -%}
+      {%- if featured_media != blank -%}
+        {{
+          featured_media
+          | image_url: width: 1000
+
+          | image_tag: id: 'MainProductImage', alt: featured_media.alt | default: product.title
+        }}
+      {%- else -%}
+        {{ 'product-1' | placeholder_svg_tag }}
+      {%- endif -%}
+    </div>
+
+    {%- if product.media.size > 1 -%}
+      <div class="product-gallery__thumbs">
+        {%- for media in product.media -%}
+          <button
+            type="button"
+            class="product-gallery__thumb {% if media.id == featured_media.id %}is-active{% endif %}"
+            data-media-url="{{ media | image_url: width: 1000 }}"
+            aria-label="View image {{ forloop.index }}"
+          >
+            {{ media | image_url: width: 150 | image_tag: loading: 'lazy' }}
+          </button>
+        {%- endfor -%}
+      </div>
+    {%- endif -%}
+  </div>
+
+  <!-- Product Details & Form -->
+  <div class="product-info">
+    {%- for block in section.blocks -%}
+      {%- case block.type -%}
+        {%- when 'vendor' -%}
+          {%- if product.vendor != blank -%}
+            <div class="product-info__vendor" {{ block.shopify_attributes }}>{{ product.vendor }}</div>
+          {%- endif -%}
+
+        {%- when 'title' -%}
+          <h1 class="product-info__title" {{ block.shopify_attributes }}>{{ product.title | escape }}</h1>
+
+        {%- when 'price' -%}
+          <div class="product-info__price" id="ProductPrice-{{ section.id }}" {{ block.shopify_attributes }}>
+            <span data-price>{{ current_variant.price | money }}</span>
+            <span
+              class="product-info__compare-price"
+              data-compare-price
+              {% unless current_variant.compare_at_price > current_variant.price %}style="display:none;"{% endunless %}
+            >
+              {{ current_variant.compare_at_price | money }}
+            </span>
+          </div>
+
+        {%- when 'variant_picker' -%}
+          {%- unless product.has_only_default_variant -%}
+            <div class="product-variants" id="VariantPicker-{{ section.id }}" {{ block.shopify_attributes }}>
+              {%- for option in product.options_with_values -%}
+                <div class="product-option">
+                  <span class="product-option__label">{{ option.name }}</span>
+                  <div class="product-option__values">
+                    {%- for value in option.values -%}
+                      {%- assign option_id = section.id | append: '-' | append: option.position | append: '-' | append: forloop.index -%}
+                      <input
+                        type="radio"
+                        class="product-option__radio"
+                        id="{{ option_id }}"
+                        name="options[{{ option.name | escape }}]"
+                        value="{{ value | escape }}"
+                        {% if option.selected_value == value %}checked{% endif %}
+                      >
+                      <label class="product-option__pill" for="{{ option_id }}">
+                        {{ value | escape }}
+                      </label>
+                    {%- endfor -%}
+                  </div>
+                </div>
+              {%- endfor -%}
+            </div>
+          {%- endunless -%}
+
+        {%- when 'quantity_selector' -%}
+          <div class="product-quantity" {{ block.shopify_attributes }}>
+            <label class="product-option__label" for="Quantity-{{ section.id }}">Quantity</label>
+            <input
+              type="number"
+              id="Quantity-{{ section.id }}"
+              name="quantity"
+              value="1"
+              min="1"
+              form="ProductForm-{{ section.id }}"
+            >
+          </div>
+
+        {%- when 'buy_buttons' -%}
+          <div {{ block.shopify_attributes }}>
+            {%- form 'product', product, id: 'ProductForm-' | append: section.id -%}
+              <input type="hidden" name="id" value="{{ current_variant.id }}" data-variant-id-input>
+              <button
+                type="submit"
+                name="add"
+                class="product-submit-btn"
+                data-submit-btn
+                {% unless current_variant.available %}disabled{% endunless %}
+              >
+                {%- if current_variant.available -%}
+                  Add to Cart
+                {%- else -%}
+                  Sold Out
+                {%- endif -%}
+              </button>
+            {%- endform -%}
+          </div>
+
+        {%- when 'description' -%}
+          {%- if product.description != blank -%}
+            <div class="product-description" {{ block.shopify_attributes }}>
+              {{ product.description }}
+            </div>
+          {%- endif -%}
+      {%- endcase -%}
+    {%- endfor -%}
+  </div>
+
+  <!-- Embed Product Variants JSON for Client-Side Matching -->
+  <script type="application/json" id="ProductVariantsJson-{{ section.id }}">
+    {{ product.variants | json }}
+  </script>
+</section>
+
+<script>
+  document.addEventListener('DOMContentLoaded', () => {
+    const section = document.querySelector('[data-section-id="{{ section.id }}"]');
+    if (!section) return;
+
+    // 1. Thumbnail Gallery Switcher
+    const mainImage = section.querySelector('#MainProductImage');
+    const thumbs = section.querySelectorAll('.product-gallery__thumb');
+    thumbs.forEach((thumb) => {
+      thumb.addEventListener('click', () => {
+        if (mainImage) mainImage.src = thumb.dataset.mediaUrl;
+        thumbs.forEach((t) => t.classList.remove('is-active'));
+        thumb.classList.add('is-active');
+      });
+    });
+
+    // 2. Variant Selection & Price/Availability Updater
+    const variantsJsonEl = section.querySelector('#ProductVariantsJson-{{ section.id }}');
+    const variantPicker = section.querySelector('#VariantPicker-{{ section.id }}');
+    if (!variantsJsonEl || !variantPicker) return;
+
+    const variants = JSON.parse(variantsJsonEl.textContent);
+    const idInput = section.querySelector('[data-variant-id-input]');
+    const submitBtn = section.querySelector('[data-submit-btn]');
+    const priceEl = section.querySelector('[data-price]');
+    const compareEl = section.querySelector('[data-compare-price]');
+    const moneyFormat = {{ shop.money_format | json }};
+
+    function formatMoney(cents) {
+      const amount = (cents / 100).toFixed(2);
+      return moneyFormat.replace(/\{\{\s*amount(?:_no_decimals|_with_comma_separator)?\s*\}\}/, amount);
+    }
+
+    variantPicker.addEventListener('change', () => {
+      const selectedOptions = Array.from(
+        variantPicker.querySelectorAll('input[type="radio"]:checked')
+      ).map((input) => input.value);
+
